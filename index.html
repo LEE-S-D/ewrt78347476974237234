@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historical Earthquake Comparison</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-4xl bg-white rounded-xl shadow-2xl p-6 md:p-10">
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-6">역사적 지진 규모 및 재산 피해액 비교</h1>
+        <p class="text-center text-gray-600 mb-8">
+            역사적으로 가장 큰 규모와 재산 피해를 입힌 5가지 지진의 규모와 재산 피해액을 함께 나타낸 그래프입니다.
+        </p>
+
+        <!-- Chart Container -->
+        <div class="relative h-96">
+            <canvas id="earthquakeComparisonChart"></canvas>
+        </div>
+
+        <!-- Source Section -->
+        <div class="mt-8 pt-4 border-t-2 border-gray-200">
+            <h2 class="text-xl font-bold text-gray-700 mb-2">정보 출처</h2>
+            <ul class="list-disc list-inside text-gray-600">
+                <li><a href="https://www.usgs.gov/" class="text-blue-500 hover:underline" target="_blank">미국 지질조사국 (USGS)</a>: 지진 규모 및 정보</li>
+                <li><a href="https://www.noaa.gov/" class="text-blue-500 hover:underline" target="_blank">미국 국립해양대기청 (NOAA)</a>: 지진해일 및 피해 정보</li>
+                <li><a href="https://ko.wikipedia.org/" class="text-blue-500 hover:underline" target="_blank">위키백과</a>: 역사적 지진 사건 및 피해액 관련 데이터</li>
+                <li>세계은행 (The World Bank) 및 기타 재해 관련 보고서</li>
+            </ul>
+        </div>
+        
+    </div>
+
+    <script>
+        // Data for the chart
+        const earthquakeData = {
+            labels: [
+                '칠레 (1960)',
+                '일본 (2011)',
+                '인도네시아 (2004)',
+                '중국 (2008)',
+                '아이티 (2010)'
+            ],
+            magnitudes: [9.5, 9.1, 9.1, 7.9, 7.0],
+            damages: [
+                5000000000, // Updated: 1960 Chile earthquake financial cost to current value (midpoint of $4-8B)
+                285000000000, // 2100-3600억 달러의 중간값
+                10000000000,
+                130000000000,
+                9650000000 // 78-115억 달러의 중간값
+            ]
+        };
+
+        // Get the canvas element
+        const ctx = document.getElementById('earthquakeComparisonChart').getContext('2d');
+
+        // Function to format numbers as billions of dollars
+        function formatDamage(value) {
+            if (value >= 1000000000) {
+                return (value / 1000000000).toFixed(1) + '억 달러';
+            }
+            return value;
+        }
+
+        // Create the bar chart
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: earthquakeData.labels,
+                datasets: [
+                    {
+                        label: '지진 규모',
+                        data: earthquakeData.magnitudes,
+                        backgroundColor: 'rgba(54, 162, 235, 0.8)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        yAxisID: 'y1',
+                    },
+                    {
+                        label: '재산 피해액 (달러)',
+                        data: earthquakeData.damages,
+                        backgroundColor: 'rgba(255, 99, 132, 0.8)',
+                        borderColor: 'rgba(255, 99, 132, 1)',
+                        borderWidth: 1,
+                        borderRadius: 8,
+                        yAxisID: 'y2',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.dataset.yAxisID === 'y1') {
+                                    label += context.parsed.y + ' 규모';
+                                } else {
+                                    label += formatDamage(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: '지진 규모',
+                            font: { size: 14, weight: 'bold' }
+                        },
+                        ticks: {
+                            stepSize: 1.0
+                        },
+                        grid: {
+                            drawOnChartArea: false, // only draw grid lines for this axis
+                        }
+                    },
+                    y2: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: '재산 피해액 (달러)',
+                            font: { size: 14, weight: 'bold' }
+                        },
+                        ticks: {
+                            callback: function(value, index, values) {
+                                return formatDamage(value);
+                            }
+                        },
+                        grid: {
+                            drawOnChartArea: false, // only draw grid lines for this axis
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '지진 발생 지역',
+                            font: { size: 14, weight: 'bold' }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
